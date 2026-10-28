@@ -49,4 +49,30 @@ void main() {
       expect(expiry(text), '2027/01/07');
     });
   });
+
+  group('phone number', () {
+    String? phone(String text) => parser.parseFront(text).fields['phone'];
+
+    test('is not taken from the 11-digit national number', () {
+      expect(phone('الرقم الوطني: 11901011990\n11901011990'), isNull);
+      expect(phone('الرقم الوطني: 10912345678'), isNull);
+    });
+
+    test('is read from Arabic digits on the address row as Latin digits', () {
+      expect(phone('الرقم الوطني: 11901011990\nالعنوان: ت/٠٩١٠٠٠٠٠١٤'), '0910000014');
+      expect(phone('العنوان: ت/۰۹۱۰۰۰۰۰۱۴'), '0910000014'); // Eastern Arabic digits
+    });
+
+    test('survives digits split by spaces or dots and a zero read as O', () {
+      expect(phone('العنوان: ت/ ٠٩٢٤ ٢٠١ ٣٧٤'), '0910000014');
+      expect(phone('ت/٠٩٢٤.٢٠١.٣٧٤'), '0910000014');
+      expect(phone('العنوان: ت/O910000014'), '0910000014');
+    });
+
+    test('only a real 10-digit mobile number is accepted', () {
+      expect(phone('ت/٠٩١٠٠٠٠٠١'), isNull); // 9 digits
+      expect(phone('ت/٠٩١٠٠٠٠٠١٤٥'), isNull); // 11 digits
+      expect(phone('ت/0124201374'), '0124201374');
+    });
+  });
 }
