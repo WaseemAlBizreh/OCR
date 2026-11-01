@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mrz/features/identity_scan/data/front/passport_viz_parser.dart';
-import 'package:mrz/features/identity_scan/data/mrz/mrz_parser.dart';
-import 'package:mrz/features/identity_scan/domain/mrz_data.dart';
+import 'package:idlens/src/data/front/passport_viz_parser.dart';
+import 'package:idlens/src/data/mrz/mrz_parser.dart';
+import 'package:idlens/src/domain/mrz_data.dart';
 
 void main() {
   const parser = PassportVizParser();
@@ -15,13 +15,16 @@ void main() {
     const doc = 'P24681367', dob = '900101', exp = '270107';
     final personal = '11901011990'.padRight(14, '<');
     final line1 = 'P<SDNOMARI<<ABDALLAH<NASIR<ABDALLAH'.padRight(44, '<');
-    final composite =
-        cd('$doc${cd(doc)}$dob${cd(dob)}$exp${cd(exp)}$personal${cd(personal)}');
-    final line2 = '$doc${cd(doc)}SDN$dob${cd(dob)}M$exp${cd(exp)}'
+    final composite = cd(
+      '$doc${cd(doc)}$dob${cd(dob)}$exp${cd(exp)}$personal${cd(personal)}',
+    );
+    final line2 =
+        '$doc${cd(doc)}SDN$dob${cd(dob)}M$exp${cd(exp)}'
         '$personal${cd(personal)}$composite';
     mrzLines = '$line1\n$line2';
-    mrz = MrzParser(clock: () => DateTime(2026, 10, 28))
-        .parseLines([line1, line2], MrzFormat.td3)!;
+    mrz = MrzParser(
+      clock: () => DateTime(2026, 10, 28),
+    ).parseLines([line1, line2], MrzFormat.td3)!;
   });
 
   const header = 'REPUBLIC OF THE SUDAN\nجمهورية السودان\n';
@@ -32,7 +35,8 @@ void main() {
   });
 
   test('reads English and Arabic labelled fields', () {
-    final fields = parser.parse('''${header}Passport Type P   Country Code SDN   Passport No P24681367
+    final fields = parser.parse(
+      '''${header}Passport Type P   Country Code SDN   Passport No P24681367
 Full Name ABDALLAH NASIR ABDALLAH OMARI
 الاسم الكامل عبدالله ناصر عبدالله عمراني
 Nationality SUDANESE
@@ -42,7 +46,9 @@ Place of Birth OMDURMAN   مكان الميلاد امدرمان
 Date of Issue 08-01-2022
 Place of Issue KHARTOUM   مكان الإصدار الخرطوم
 Date of Expiry 07-01-2027
-$mrzLines''', mrz: mrz).fields;
+$mrzLines''',
+      mrz: mrz,
+    ).fields;
 
     expect(fields['passportNumber'], 'P24681367');
     expect(fields['arabicName'], 'عبدالله ناصر عبدالله عمراني');
@@ -76,13 +82,16 @@ Omdurman''', mrz: mrz).fields;
     expect(fields['placeOfBirth'], 'OMDURMAN');
   });
 
-  test('prefers the date that fits a whole-year validity among noise dates', () {
-    final fields = parser.parse('''${header}01-01-1990
+  test(
+    'prefers the date that fits a whole-year validity among noise dates',
+    () {
+      final fields = parser.parse('''${header}01-01-1990
 01-01-2015
 08-01-2017
 07-01-2027''', mrz: mrz).fields;
-    expect(fields['issueDate'], '2017/01/08');
-  });
+      expect(fields['issueDate'], '2017/01/08');
+    },
+  );
 
   test('without an MRZ, three dates are birth, issue, expiry in order', () {
     final fields = parser.parse('''${header}01-01-1990
