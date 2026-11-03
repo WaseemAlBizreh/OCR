@@ -49,6 +49,89 @@ void main() {
     );
     expect(mrz, isNotNull);
     expect(mrz!.documentNumber, '000123467');
+    // A dropped filler is a misread, not a cut.
+    expect(mrz.cutOff, isFalse);
+  });
+
+  group('MRZ cut off by the photo', () {
+    test('a complete MRZ is not cut', () {
+      expect(parser.parseLines(sudanTd1, MrzFormat.td1)!.cutOff, isFalse);
+    });
+
+    test('a card past the right edge: name and check digit lost', () {
+      // Read on a device: the last character of every line is outside the
+      // photo, so ABDALLAH became ABDALLA with no check digit to catch it.
+      final mrz = parser.parseText(
+        'IDSDN0001234679<<<<<<<<<<<<<<\n'
+        '9001011M2701079SDN<<<<<<<<<<<\n'
+        'OMARI<<ABDALLAH<NASIR<ABDALLA\n',
+      )!;
+      expect(mrz.cutOff, isTrue);
+    });
+
+    test('only the name line cut is enough', () {
+      expect(
+        MrzParser.isCut([
+          sudanTd1[0],
+          sudanTd1[1],
+          'OMARI<<ABDALLAH<NASIR<ABDALL',
+        ], MrzFormat.td1),
+        isTrue,
+      );
+    });
+
+    test('a lost composite digit is a cut', () {
+      expect(
+        MrzParser.isCut([
+          sudanTd1[0],
+          '9001011M2701079SDN<<<<<<<<<<<',
+          sudanTd1[2],
+        ], MrzFormat.td1),
+        isTrue,
+      );
+    });
+
+    test('a card past the left edge loses the document code', () {
+      expect(
+        MrzParser.isCut([
+          'SDN0001234679<<<<<<<<<<<<<<<',
+          '09231M2701079SDN<<<<<<<<<<<4',
+          'ARI<<ABDALLAH<NASIR<ABDALLAH',
+        ], MrzFormat.td1),
+        isTrue,
+      );
+    });
+
+    test('a short name line ending in filler is a dropped filler', () {
+      expect(
+        MrzParser.isCut([
+          sudanTd1[0],
+          sudanTd1[1],
+          'OMARI<<ABDALLAH<NASIR<<<<<<<',
+        ], MrzFormat.td1),
+        isFalse,
+      );
+    });
+
+    test('a passport whose composite digit is lost is cut', () {
+      expect(
+        MrzParser.isCut([
+          'P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<',
+          'L898902C36UTO7408122F1204159ZE184226B<<<<<<',
+        ], MrzFormat.td3),
+        isTrue,
+      );
+    });
+
+    test('a complete passport is not cut', () {
+      expect(
+        MrzParser.isCut([
+          'P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<',
+          'L898902C36UTO7408122F1204159ZE184226B<<<<<10',
+        ], MrzFormat.td3),
+        isFalse,
+      );
+    });
   });
 
   test('parses the ICAO TD3 specimen', () {
