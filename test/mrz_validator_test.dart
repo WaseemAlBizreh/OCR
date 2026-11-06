@@ -37,6 +37,15 @@ void main() {
       expect(validator.isWrongDocument(idCard, DocumentKind.passport), isTrue);
     });
 
+    test('an ID card of another country is not a Sudan ID', () {
+      final other = parser.parseText(
+        'IDEGY0001234679<<<<<<<<<<<<<<<\n'
+        '9001011M2701079EGY<<<<<<<<<<<4\n'
+        'OMARI<<ABDALLAH<NASIR<ABDALLAH\n',
+      );
+      expect(validator.isWrongDocument(other, DocumentKind.sudanId), isTrue);
+    });
+
     test('the matching document passes', () {
       expect(validator.isWrongDocument(idCard, DocumentKind.sudanId), isFalse);
     });
