@@ -106,7 +106,7 @@ scan, so the user can still choose "Use anyway", and you always get the images.
 before it can't decide:
 
 1. **The document's outline.** The four corners are found. A corner within about
-   1.5% of an edge means the document is cut off there.
+   1% of an edge means the document is cut off there.
 2. **Its bright area against the background.** An area lying along an edge for at
    least half its own side runs past it. A hand holding the card touches the
    edge over a much shorter stretch, so it doesn't count.

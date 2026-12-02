@@ -10,7 +10,7 @@ class PassportFrameCheck {
   PassportFrameCheck._();
 
   /// A line this close to an edge (as a fraction of the photo) touches it.
-  static const margin = 0.03;
+  static const margin = 0.02;
 
   /// Lines smaller than this fraction of the photo are noise, not printing.
   static const _minHeight = 0.01;

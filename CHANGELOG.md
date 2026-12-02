@@ -1,3 +1,20 @@
+## 0.4.2
+
+The framing checks are a little less strict: a document placed in the guide
+box but a little loose was still sometimes rejected as `documentNotInFrame`.
+There are no API changes.
+
+- **Cut-off margin from 1.5% to 1%** of the photo: a corner or the bright area
+  must be this close to an edge to count as cut off.
+- **Printed text near an edge from 3% to 2%**, for the check that runs when
+  the document's outline can't be found (a passport's MRZ runs almost the
+  full width of the page).
+- **The "too far" limit from 0.60 to 0.55** of the photo: a document filling
+  about 83% of the guide box is accepted, down from 87%. Documents at 80% or
+  less are still too far.
+
+A cut MRZ line is still `documentNotInFrame` whatever these limits are.
+
 ## 0.4.1
 
 Fixes for the stricter framing in 0.4.0. Every limit is now checked against a

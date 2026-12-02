@@ -25,11 +25,11 @@ Files: [`image_quality.dart`](../../lib/src/domain/image_quality.dart),
 
 | Check | Limit | Issue |
 |---|---|---|
-| Distance: document's share of the photo | below `0.60` (about 87% of the box width) | `documentNotInFrame` |
+| Distance: document's share of the photo | below `0.55` (about 83% of the box width) | `documentNotInFrame` |
 | Sharpness | below `60` | `imageNotClear` |
 | Brightness | below `110` | `imageNotClear` |
 | Glare: share of white pixels | above `0.20` | `imageNotClear` |
-| Cut-off: a corner or the bright area within `1.5%` of an edge | any one edge | `documentNotInFrame` |
+| Cut-off: a corner or the bright area within `1%` of an edge | any one edge | `documentNotInFrame` |
 
 ### Calibration from labelled scans (2026-11-10)
 
