@@ -164,7 +164,7 @@ class DocumentFraming {
   /// limit of 0.035 rejected that passport. A card held low enough to cut its
   /// MRZ lies in the same range, so no edge limit separates the two; that
   /// needs the MRZ lines' own positions.
-  static const edgeMargin = 0.015;
+  static const edgeMargin = 0.01;
 
   /// An outline smaller than this share of the photo isn't trusted to say
   /// whether the document is cut off.

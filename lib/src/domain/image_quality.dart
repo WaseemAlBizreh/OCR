@@ -40,7 +40,7 @@ class ImageQuality {
   /// |---|---|---|
   /// | 100% | 0.80 | accepted |
   /// | 90% | 0.65 | accepted |
-  /// | 87% | 0.60 | the limit |
+  /// | 83% | 0.55 | the limit |
   /// | 80% | 0.51 | too far |
   /// | 60% | 0.29 | too far |
   ///
@@ -49,7 +49,7 @@ class ImageQuality {
   /// good 0.653 to 0.932 (16 scans). Every value from 0.56 to 0.64 separates
   /// them; 0.60 is the middle. It was 0.42, which accepted three of the four
   /// far scans. Provisional: 4 far samples, two photographed from a screen.
-  static const minDocumentCoverage = 0.60;
+  static const minDocumentCoverage = 0.55;
 
   /// The most likely reason the document could not be read well (an issue
   /// code), or null when nothing stands out. A document far from the frame
