@@ -20,6 +20,7 @@ import 'package:idlens/src/domain/image_quality.dart';
 import 'package:idlens/src/domain/mrz_validator.dart';
 import 'package:idlens/src/domain/scan_deadline.dart';
 import 'package:idlens/src/domain/scan_issue.dart';
+import 'package:idlens/src/domain/validation_limits.dart';
 import 'package:idlens/src/presentation/capture_crop.dart';
 import 'package:idlens/src/services.dart';
 
@@ -497,7 +498,12 @@ class ScanRunner {
       wrongDocument: wrongDocument,
       contentMissing: result.mrz == null,
       mrzPage: true,
-      imageIssue: quality?.problem,
+      // A page whose MRZ checks out was legible, whatever the sharpness
+      // number says.
+      imageIssue: quality?.problemWith(
+        ValidationLimits.standard,
+        mrzVerified: result.mrz?.isVerified ?? false,
+      ),
       // A cut MRZ line is proof on its own, even when the photo checks
       // can't tell.
       cutOff: verdict.cutOff || (result.mrz?.cutOff ?? false),

@@ -143,11 +143,12 @@ class PageReplay {
   final ValidationLimits limits;
 
   /// What [quality] says with [limits].
-  ScanIssue? get qualityIssue => quality.problemWith(limits);
+  ScanIssue? qualityIssue({bool mrzVerified = false}) =>
+      quality.problemWith(limits, mrzVerified: mrzVerified);
 
   /// The issue `ScanRunner.checkPhoto` gives this page on its own.
   ScanIssue? get photoIssue => ScanIssueResolver.resolve(
-    imageIssue: qualityIssue,
+    imageIssue: qualityIssue(),
     cutOff: verdict.cutOff,
   );
 }
@@ -266,7 +267,7 @@ ScanReplay replay(
         wrongDocument: wrongDocument,
         contentMissing: mrz == null,
         mrzPage: true,
-        imageIssue: back.qualityIssue,
+        imageIssue: back.qualityIssue(mrzVerified: mrz?.isVerified ?? false),
         cutOff: back.verdict.cutOff || mrzCut,
       );
       PageReplay? front;

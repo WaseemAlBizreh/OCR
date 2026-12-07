@@ -57,15 +57,20 @@ class ImageQuality {
   /// photo.
   ScanIssue? get problem => problemWith(ValidationLimits.standard);
 
-  /// [problem] judged with other [limits] (regression calibration only).
-  ScanIssue? problemWith(ValidationLimits limits) {
+  /// [problem] judged with other [limits] (regression calibration) and,
+  /// optionally, with [mrzVerified]: the page's MRZ was read with every check
+  /// digit passing and nothing cut off. That is proof the text was legible, so
+  /// low sharpness alone no longer makes the photo "not clear" (a photo that
+  /// reads correctly is not retaken). Darkness and glare still do: they can
+  /// hide the rest of the page that the MRZ proves nothing about.
+  ScanIssue? problemWith(ValidationLimits limits, {bool mrzVerified = false}) {
     if (documentCoverage < limits.minDocumentCoverage) {
       return ScanIssue.documentNotInFrame;
     }
     final notClear =
         brightness < limits.minBrightness ||
         glareShare > limits.maxGlareShare ||
-        sharpness < limits.minSharpness;
+        (!mrzVerified && sharpness < limits.minSharpness);
     return notClear ? ScanIssue.imageNotClear : null;
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:idlens/src/domain/image_quality.dart';
 import 'package:idlens/src/domain/scan_issue.dart';
+import 'package:idlens/src/domain/validation_limits.dart';
 
 void main() {
   ImageQuality quality({
@@ -21,6 +22,42 @@ void main() {
 
   test('low sharpness is not clear', () {
     expect(quality(sharpness: 10).problem, ScanIssue.imageNotClear);
+  });
+
+  group('with a verified MRZ', () {
+    const limits = ValidationLimits.standard;
+
+    test('low sharpness alone is not a problem', () {
+      expect(
+        quality(sharpness: 40).problemWith(limits, mrzVerified: true),
+        isNull,
+      );
+    });
+
+    test('without a verified MRZ the same photo is still not clear', () {
+      expect(
+        quality(sharpness: 40).problemWith(limits),
+        ScanIssue.imageNotClear,
+      );
+    });
+
+    test('darkness, glare and a far document still count', () {
+      expect(
+        quality(brightness: 30).problemWith(limits, mrzVerified: true),
+        ScanIssue.imageNotClear,
+      );
+      expect(
+        quality(glare: 0.4).problemWith(limits, mrzVerified: true),
+        ScanIssue.imageNotClear,
+      );
+      expect(
+        quality(
+          sharpness: 40,
+          coverage: 0.3,
+        ).problemWith(limits, mrzVerified: true),
+        ScanIssue.documentNotInFrame,
+      );
+    });
   });
 
   test('low brightness is not clear', () {

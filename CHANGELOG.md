@@ -1,3 +1,17 @@
+## 0.4.3
+
+A passport or ID back whose MRZ was read correctly is no longer reported as
+`imageNotClear` just because the photo scored low on sharpness. There are no
+API changes.
+
+- When every MRZ check digit passes and no line is cut off, the text was
+  legible, so the sharpness limit (60) is not applied to that page. Darkness,
+  glare and a document too far from the frame still count.
+- A page whose MRZ was not read, or fails a check digit, is judged as before.
+- The limits themselves are unchanged: on the labelled scans the sharpness
+  limit already sits in the gap between good (lowest 66.7) and blurry
+  (highest 56.3) photos.
+
 ## 0.4.2
 
 The framing checks are a little less strict: a document placed in the guide

@@ -68,6 +68,10 @@ class MrzData {
     cutOff: true,
   );
 
+  /// Every check digit passed and no line was cut: the text was read
+  /// correctly, which a blurry photo can't produce by chance.
+  bool get isVerified => isValid && !cutOff;
+
   bool get isValid => checks.values.every((passed) => passed);
 
   int get passedChecks => checks.values.where((passed) => passed).length;
