@@ -29,6 +29,15 @@ class ImageQuality {
   // toJson) before trusting them.
   static const bandWidth = 1000;
   static const minSharpness = 60.0;
+
+  /// The sharpness floor for a page whose MRZ was read with every check digit
+  /// passing (see [problemWith]): lower than [minSharpness], because the text
+  /// was proved legible, but not zero, because a very soft photo can still
+  /// give a lucky read and the rest of the page is then unreliable. Set from
+  /// two device photos with a verified MRZ: a passport at 51.3 the user wants
+  /// accepted, an ID back at 36.6 the user called not clear. Provisional: two
+  /// samples; recalibrate when more are labelled.
+  static const minSharpnessVerifiedMrz = 45.0;
   static const minBrightness = 110.0;
   static const maxGlareShare = 0.20;
 
@@ -60,17 +69,21 @@ class ImageQuality {
   /// [problem] judged with other [limits] (regression calibration) and,
   /// optionally, with [mrzVerified]: the page's MRZ was read with every check
   /// digit passing and nothing cut off. That is proof the text was legible, so
-  /// low sharpness alone no longer makes the photo "not clear" (a photo that
-  /// reads correctly is not retaken). Darkness and glare still do: they can
-  /// hide the rest of the page that the MRZ proves nothing about.
+  /// brightness is not judged, and sharpness only against the lower
+  /// [ValidationLimits.minSharpnessVerifiedMrz] (a photo that reads correctly
+  /// is not retaken for being a little dim or soft). Glare and a document
+  /// too far from the frame still count: glare can hide the rest of the page,
+  /// which the MRZ proves nothing about.
   ScanIssue? problemWith(ValidationLimits limits, {bool mrzVerified = false}) {
     if (documentCoverage < limits.minDocumentCoverage) {
       return ScanIssue.documentNotInFrame;
     }
-    final notClear =
-        brightness < limits.minBrightness ||
-        glareShare > limits.maxGlareShare ||
-        (!mrzVerified && sharpness < limits.minSharpness);
+    final notClear = mrzVerified
+        ? glareShare > limits.maxGlareShare ||
+              sharpness < limits.minSharpnessVerifiedMrz
+        : brightness < limits.minBrightness ||
+              glareShare > limits.maxGlareShare ||
+              sharpness < limits.minSharpness;
     return notClear ? ScanIssue.imageNotClear : null;
   }
 

@@ -1,3 +1,27 @@
+## 0.4.4
+
+A dim or slightly soft passport photo whose MRZ reads correctly is no longer
+reported as `imageNotClear`, and a passport MRZ with an empty personal number
+that ML Kit reads as noise now passes its check digits. There are no API
+changes.
+
+- **Empty personal number read as noise.** ML Kit read the empty personal
+  number field of a Sudan passport as `<<<<<<<KKEKKK<<`, so the personal
+  number and composite checks failed and the whole MRZ counted as unverified.
+  A field made only of `<`, `K` and `E` is now read as empty, but only when
+  the composite check digit then passes, so a real personal number is never
+  rewritten.
+- **Brightness is not judged when the MRZ is verified** (every check digit
+  passes, nothing cut off). Sharpness is judged against a lower floor of 45
+  (`minSharpnessVerifiedMrz`) instead of 60. Both numbers rest on two device
+  photos with a verified MRZ: a passport at sharpness 51.3 and brightness 86.9
+  that should pass, and an ID back at 36.6 and 85.2 that a person called not
+  clear. Glare and a document too far from the frame still count.
+- Side effect: a passport photographed from far away (coverage 0.555, just
+  over the 0.55 limit) with a verified MRZ is now accepted. It used to be
+  rejected as `imageNotClear` only because it was dark, not because it was
+  far. The coverage limit is unchanged.
+
 ## 0.4.3
 
 A passport or ID back whose MRZ was read correctly is no longer reported as

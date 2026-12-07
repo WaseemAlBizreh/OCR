@@ -10,6 +10,7 @@ class ValidationLimits {
   const ValidationLimits({
     this.minDocumentCoverage = ImageQuality.minDocumentCoverage,
     this.minSharpness = ImageQuality.minSharpness,
+    this.minSharpnessVerifiedMrz = ImageQuality.minSharpnessVerifiedMrz,
     this.minBrightness = ImageQuality.minBrightness,
     this.maxGlareShare = ImageQuality.maxGlareShare,
     this.edgeMargin = DocumentFraming.edgeMargin,
@@ -23,6 +24,7 @@ class ValidationLimits {
 
   final double minDocumentCoverage;
   final double minSharpness;
+  final double minSharpnessVerifiedMrz;
   final double minBrightness;
   final double maxGlareShare;
   final double edgeMargin;
@@ -35,6 +37,7 @@ class ValidationLimits {
   Map<String, double> toMap() => {
     'minDocumentCoverage': minDocumentCoverage,
     'minSharpness': minSharpness,
+    'minSharpnessVerifiedMrz': minSharpnessVerifiedMrz,
     'minBrightness': minBrightness,
     'maxGlareShare': maxGlareShare,
     'edgeMargin': edgeMargin,
@@ -52,6 +55,7 @@ class ValidationLimits {
     return ValidationLimits(
       minDocumentCoverage: m['minDocumentCoverage']!,
       minSharpness: m['minSharpness']!,
+      minSharpnessVerifiedMrz: m['minSharpnessVerifiedMrz']!,
       minBrightness: m['minBrightness']!,
       maxGlareShare: m['maxGlareShare']!,
       edgeMargin: m['edgeMargin']!,

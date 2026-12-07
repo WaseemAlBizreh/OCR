@@ -27,10 +27,21 @@ void main() {
   group('with a verified MRZ', () {
     const limits = ValidationLimits.standard;
 
-    test('low sharpness alone is not a problem', () {
+    test('sharpness between 45 and 60 is not a problem', () {
       expect(
-        quality(sharpness: 40).problemWith(limits, mrzVerified: true),
+        quality(sharpness: 50).problemWith(limits, mrzVerified: true),
         isNull,
+      );
+    });
+
+    test('a very soft photo is still not clear', () {
+      // An ID back with a verified MRZ that the user called not clear.
+      expect(
+        quality(
+          sharpness: 36.6,
+          brightness: 85.2,
+        ).problemWith(limits, mrzVerified: true),
+        ScanIssue.imageNotClear,
       );
     });
 
@@ -41,18 +52,27 @@ void main() {
       );
     });
 
-    test('darkness, glare and a far document still count', () {
+    test('low brightness alone is not a problem either', () {
+      // The photo of a passport read with every check digit passing:
+      // sharpness 51.3, brightness 86.9.
       expect(
-        quality(brightness: 30).problemWith(limits, mrzVerified: true),
-        ScanIssue.imageNotClear,
+        quality(
+          sharpness: 51.3,
+          brightness: 86.9,
+          coverage: 0.77,
+        ).problemWith(limits, mrzVerified: true),
+        isNull,
       );
+    });
+
+    test('glare and a far document still count', () {
       expect(
         quality(glare: 0.4).problemWith(limits, mrzVerified: true),
         ScanIssue.imageNotClear,
       );
       expect(
         quality(
-          sharpness: 40,
+          sharpness: 50,
           coverage: 0.3,
         ).problemWith(limits, mrzVerified: true),
         ScanIssue.documentNotInFrame,

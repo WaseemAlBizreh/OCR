@@ -192,17 +192,33 @@ class MrzParser {
     final docNo = _repaired(l[1].substring(0, 9), l[1][9], numeric: false);
     final dob = _repaired(l[1].substring(13, 19), l[1][19], numeric: true);
     final exp = _repaired(l[1].substring(21, 27), l[1][27], numeric: true);
-    final personal = l[1].substring(28, 42);
-    final personalPassed = personal.replaceAll('<', '').isEmpty
-        ? '<0'.contains(l[1][42])
-        : _verify(personal, l[1][42]);
-
-    final composite = _verify(
+    var personal = l[1].substring(28, 42);
+    var personalCheck = l[1][42];
+    bool compositeOf(String personal, String personalCheck) => _verify(
       '${docNo.field}${docNo.check}'
       '${dob.field}${dob.check}${exp.field}${exp.check}'
-      '$personal${l[1][42]}',
+      '$personal$personalCheck',
       l[1][43],
     );
+
+    // An empty personal-number field read as filler noise (`<` seen as K or
+    // E, as in `<<<<<<<KKEKKK<<`): when it is made only of those characters,
+    // read it as empty, but only if the composite check digit then passes.
+    // The composite decides, so a real personal number is never rewritten.
+    final noise = RegExp('[KE]');
+    if (personal.replaceAll(RegExp('[<KE]'), '').isEmpty &&
+        (personal.contains(noise) || noise.hasMatch(personalCheck))) {
+      final emptied = '<' * personal.length;
+      final emptiedCheck = noise.hasMatch(personalCheck) ? '<' : personalCheck;
+      if (compositeOf(emptied, emptiedCheck)) {
+        personal = emptied;
+        personalCheck = emptiedCheck;
+      }
+    }
+    final personalPassed = personal.replaceAll('<', '').isEmpty
+        ? '<0'.contains(personalCheck)
+        : _verify(personal, personalCheck);
+    final composite = compositeOf(personal, personalCheck);
     final (surname, given) = _names(l[0].substring(5));
 
     return MrzData(

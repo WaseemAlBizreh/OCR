@@ -26,8 +26,8 @@ Files: [`image_quality.dart`](../../lib/src/domain/image_quality.dart),
 | Check | Limit | Issue |
 |---|---|---|
 | Distance: document's share of the photo | below `0.55` (about 83% of the box width) | `documentNotInFrame` |
-| Sharpness | below `60`, unless the MRZ was read with every check digit passing (then not applied) | `imageNotClear` |
-| Brightness | below `110` | `imageNotClear` |
+| Sharpness | below `60`; below `45` when the MRZ was read with every check digit passing | `imageNotClear` |
+| Brightness | below `110` (not judged when the MRZ was read with every check digit passing) | `imageNotClear` |
 | Glare: share of white pixels | above `0.20` | `imageNotClear` |
 | Cut-off: a corner or the bright area within `1%` of an edge | any one edge | `documentNotInFrame` |
 

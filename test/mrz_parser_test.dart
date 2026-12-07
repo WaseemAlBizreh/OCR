@@ -216,4 +216,25 @@ void main() {
       expect(mrz.givenNames, 'JOHN K DOE');
     });
   });
+
+  group('an empty personal number read as noise', () {
+    // A Sudan passport read on a device: ML Kit gave `<<<<<<<KKEKKK<<4` for
+    // the personal number, its check digit and the composite digit.
+    const name = 'PCSDNAYMAN<AHMED<ABBAS<IBRAHIM<<<<<<<<<<<<<<';
+    const noisy = 'PO91282814SDNO112248M3203097<<<<<<<KKEKKK<<4';
+
+    test('is read as empty when the composite digit then passes', () {
+      final mrz = parser.parseText('$name\n$noisy')!;
+      expect(mrz.isVerified, isTrue);
+      expect(mrz.documentNumber, 'P09128281');
+      expect(mrz.optionalData, isEmpty);
+    });
+
+    test('is left alone when the composite digit still fails', () {
+      final mrz = parser.parseText(
+        '$name\nPO91282814SDNO112248M3203097<<<<<<<KKEKKK<<7',
+      )!;
+      expect(mrz.isVerified, isFalse);
+    });
+  });
 }
