@@ -228,6 +228,38 @@ void main() {
       expect(status(ScanIssue.documentNotInFrame), ScanStatus.failed);
     });
 
+    group('with a verified MRZ', () {
+      ScanStatus verified(ScanIssue? issue, {bool readable = true}) =>
+          ScanReview.statusFor(
+            issue: issue,
+            readable: readable,
+            fieldsToCheck: const [],
+            mrzVerified: true,
+          );
+
+      test('a document not fully in frame keeps its data: needsReview', () {
+        expect(verified(ScanIssue.documentNotInFrame), ScanStatus.needsReview);
+      });
+
+      test('the other always-failed issues still fail', () {
+        for (final issue in [
+          ScanIssue.wrongDocument,
+          ScanIssue.readerUnavailable,
+          ScanIssue.timedOut,
+          ScanIssue.processingFailed,
+        ]) {
+          expect(verified(issue), ScanStatus.failed, reason: '$issue');
+        }
+      });
+
+      test('an unreadable page still fails', () {
+        expect(
+          verified(ScanIssue.documentNotInFrame, readable: false),
+          ScanStatus.failed,
+        );
+      });
+    });
+
     test('an unreadable document fails whatever the issue', () {
       for (final issue in ScanIssue.values) {
         expect(status(issue, readable: false), ScanStatus.failed);

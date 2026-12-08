@@ -147,12 +147,24 @@ class ScanReview {
   /// - `needsReview`: everything identifying was read, but the photo is not
   ///   clear, or a field needs checking.
   /// - `verified`: neither.
+  ///
+  /// [mrzVerified]: the MRZ page's MRZ passed every check digit with nothing
+  /// cut off (and no other page has a problem). The identifying data is then
+  /// proved correct whatever else the photo cuts off, so a document not fully
+  /// in the frame ([ScanIssue.documentNotInFrame]) is `needsReview` instead
+  /// of `failed`: the data is returned and the issue still says to retake.
+  /// Every other always-failed issue stays `failed`.
   static ScanStatus statusFor({
     required ScanIssue? issue,
     required bool readable,
     required List<String> fieldsToCheck,
+    bool mrzVerified = false,
   }) {
-    if (!readable || (issue != null && _alwaysFailed.contains(issue))) {
+    final failedIssue =
+        issue != null &&
+        _alwaysFailed.contains(issue) &&
+        !(mrzVerified && issue == ScanIssue.documentNotInFrame);
+    if (!readable || failedIssue) {
       return ScanStatus.failed;
     }
     if (issue != null || fieldsToCheck.isNotEmpty) {

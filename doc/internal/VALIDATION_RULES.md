@@ -295,3 +295,5 @@ Still open:
    (section 1). Two things remain: such a photo now fails as `contentNotFound`
    (no MRZ read), not `documentNotInFrame`; and the built-in camera still
    reads its wider crop, since only `process...` knows the box.
+
+**Status with a verified MRZ (0.4.5).** `documentNotInFrame` gives `failed` unless the MRZ page's MRZ passed every check digit with nothing cut off and no other page has a problem; then it gives `needsReview` and the issue is still reported.

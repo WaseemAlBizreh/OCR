@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:idlens/src/data/front/card_dates.dart';
 import 'package:idlens/src/data/front/parser_utils.dart';
 import 'package:idlens/src/data/ocr/paddle/passport/country_names.dart';
@@ -85,7 +87,17 @@ class PaddlePassportParser {
     ({String? latin, String? arabic}) placeOf(PassportField field) {
       String? latin;
       String? arabic;
-      for (final source in sources(field)) {
+      // Values are printed in capitals, while a garbled neighbouring title
+      // reads as mixed case (`ارج B o Dto` for the birth-date title). When a
+      // later candidate is in capitals, that one is the value, not the title.
+      var all = sources(field).toList();
+      if (all.any((s) => _hasCapitalWord(s.text))) {
+        all = [
+          for (final s in all)
+            if (_hasCapitalWord(s.text) || !_latinWord.hasMatch(s.text)) s,
+        ];
+      }
+      for (final source in all) {
         final found = _latinValue(source.text);
         latin ??= found == null ? null : _repairLatin(found, source.alts);
         arabic ??= _arabicValue(source.text);
@@ -130,6 +142,10 @@ class PaddlePassportParser {
       }
     }
 
+    // The name label is often misread too, which loses the Arabic name even
+    // though it is on the page.
+    arabicName ??= _unlabelledArabicName(page, mrz);
+
     String? nationalNumber;
     for (final text in texts(PassportField.nationalNumber)) {
       nationalNumber ??= _nationalNumber(text);
@@ -150,6 +166,13 @@ class PaddlePassportParser {
     for (final text in texts(PassportField.passportNumber)) {
       passportNumber ??= _passportNumber(text);
     }
+
+    // The label is often misread (`الرقم الوطني` came out as `الرفم الوقط`),
+    // so a number alone on its line is the fallback.
+    nationalNumber ??= _unlabelledNationalNumber(page, {
+      mrz?.documentNumber,
+      passportNumber,
+    });
 
     final fields = <String, String?>{
       'passportNumber': passportNumber,
@@ -225,6 +248,10 @@ class PaddlePassportParser {
 
   // ------------------------------------------------------------------ values
 
+  static bool _hasCapitalWord(String text) => _latinWord
+      .allMatches(text)
+      .any((m) => m.group(0)! == m.group(0)!.toUpperCase());
+
   /// Upper-cased Latin words of [text] that are not label words.
   static String? _latinValue(String text) {
     // Values are printed in capitals; lower-case fragments next to them are
@@ -292,6 +319,59 @@ class PaddlePassportParser {
     return match?.group(0);
   }
 
+  /// The national number when its label was not found: a line made only of
+  /// digits, spaces and hyphens (`119-0101-1990`) that is not a date. A digit
+  /// string equal to the passport number ([exclude]) is not it, and two
+  /// different candidates mean it can't be told, so nothing is returned.
+  static String? _unlabelledNationalNumber(
+    List<PassportLine> page,
+    Set<String?> exclude,
+  ) {
+    final found = <String>{};
+    for (final line in page) {
+      final text = ParserUtils.normalizeDigits(line.text).trim();
+      if (!RegExp(r'^\d[\d\s\-]*\d$').hasMatch(text)) continue;
+      if (_gluedDate(text) != null) continue;
+      final number = _nationalNumber(text);
+      if (number != null && !exclude.contains(number)) found.add(number);
+    }
+    return found.length == 1 ? found.first : null;
+  }
+
+  /// The Arabic name when its label was not read (`الاسم` came out as `السم`):
+  /// the Arabic line next to the Latin line that spells the MRZ name, on the
+  /// same row or just above or below it. A title or a place is not picked,
+  /// because the Latin line beside it is not the MRZ name.
+  static String? _unlabelledArabicName(List<PassportLine> page, MrzData? mrz) {
+    if (mrz == null) return null;
+    final names = {
+      for (final word in '${mrz.givenNames} ${mrz.surname}'.split(
+        RegExp(r'[\s<]+'),
+      ))
+        if (word.length >= 2) word.toUpperCase(),
+    };
+    for (final latin in page) {
+      final words = _latinValue(latin.text)?.split(' ') ?? const <String>[];
+      final known = words.where(names.contains).length;
+      if (known < 2 || known * 2 < words.length) continue;
+
+      String? best;
+      var bestGap = double.infinity;
+      for (final other in page) {
+        if (identical(other, latin) || !other.hasArabic) continue;
+        final gap = (other.centerY - latin.centerY).abs();
+        if (gap > 2 * math.max(latin.height, other.height)) continue;
+        final value = _arabicValue(other.text, minWords: 2);
+        if (value != null && gap < bestGap) {
+          best = value;
+          bestGap = gap;
+        }
+      }
+      if (best != null) return best;
+    }
+    return null;
+  }
+
   /// A passport number mixes letters and digits and has at least one digit.
   static String? _passportNumber(String text) {
     for (final m in RegExp(
@@ -312,6 +392,22 @@ class PaddlePassportParser {
         : DateTime.utc(parsed.year, parsed.month, parsed.day);
   }
 
+  /// A date whose first separator was lost in reading (`2603-2021` for
+  /// `26-03-2021`, or `26-032021`). Only a whole line of that shape counts, so
+  /// it can't be mistaken for part of a longer number.
+  static DateTime? _gluedDate(String text) {
+    final m = RegExp(
+      r'^(\d{2})(\d{2})\s*[/.-]\s*(\d{4})$|^(\d{2})\s*[/.-]\s*(\d{2})(\d{4})$',
+    ).firstMatch(ParserUtils.normalizeDigits(text).trim());
+    if (m == null) return null;
+    final day = int.parse(m[1] ?? m[4]!);
+    final month = int.parse(m[2] ?? m[5]!);
+    final year = int.parse(m[3] ?? m[6]!);
+    if (year < 1900 || year > 2100 || month < 1 || month > 12) return null;
+    final date = DateTime.utc(year, month, day);
+    return day >= 1 && date.month == month ? date : null;
+  }
+
   /// (issue, dateOfBirth, expiry) as printed.
   ///
   /// The MRZ dates are validated, so a printed date equal to one of them is
@@ -324,7 +420,10 @@ class PaddlePassportParser {
     DateTime? expiryMrz,
   }) {
     final all = {
-      for (final line in lines) ...CardDates.datesIn(line.text),
+      for (final line in lines) ...[
+        ...CardDates.datesIn(line.text),
+        ?_gluedDate(line.text),
+      ],
     }.toList()..sort();
 
     var dob = labelled.dob;
@@ -360,6 +459,20 @@ class PaddlePassportParser {
         1 => candidates.first,
         _ => _closestToValidity(candidates, upperBound),
       };
+    }
+
+    // Neither the MRZ birth date (unreadable) nor its label was read: the one
+    // printed date left, a year or more before the issue date, is the birth
+    // date. The page has only three dates, so nothing else can be left.
+    final issued = issue;
+    if (dob == null && dobMrz == null && issued != null) {
+      final earlier = all
+          .where(
+            (d) =>
+                d != issued && d != expiry && issued.difference(d).inDays > 365,
+          )
+          .toList();
+      if (earlier.length == 1) dob = earlier.first;
     }
 
     return (issue, dob, expiry);

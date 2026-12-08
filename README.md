@@ -801,7 +801,7 @@ value is never an issue: that field goes in `fieldsToCheck` instead.
 | Value | Meaning | ID card | Passport | Certificate | Status |
 |---|---|---|---|---|---|
 | `wrongDocument` | An MRZ of a different document type was found, or a Sudan ID whose MRZ is not Sudanese. | ✓ | ✓ | – | `failed` |
-| `documentNotInFrame` | The document is missing, too far away or cut off. | ✓ | ✓ | ✓ | `failed`, always: nothing read from a partial photo is accepted |
+| `documentNotInFrame` | The document is missing, too far away or cut off. | ✓ | ✓ | ✓ | `failed`, unless the MRZ of an MRZ page (passport, ID back) passed every check digit: then `needsReview`, with the data and the issue |
 | `processingFailed` | An unexpected error while reading. The images are still returned. | ✓ | ✓ | ✓ | `failed` |
 | `readerUnavailable` | idlens couldn't start its text reader on this phone, for example with too little free storage. The photos are fine: offer to read the same files again rather than a retake. The next read loads the reader again. | ✓ | ✓ | ✓ | `failed` |
 | `timedOut` | Reading took longer than the `timeout` you passed. The photos are fine: offer to read them again. | ✓ | ✓ | ✓ | `failed` |

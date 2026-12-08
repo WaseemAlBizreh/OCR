@@ -543,6 +543,9 @@ class ScanRunner {
         issue: issue,
         readable: readable,
         fieldsToCheck: fieldsToCheck,
+        // A verified MRZ page keeps its data even when the photo cuts the
+        // rest of the page off; an ID front with its own problem does not.
+        mrzVerified: (result.mrz?.isVerified ?? false) && frontProblem == null,
       ),
       quality: quality,
       framing: framing,

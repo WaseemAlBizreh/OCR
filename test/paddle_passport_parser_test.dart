@@ -288,6 +288,16 @@ void main() {
       ...holder.lines,
     ];
 
+    test('a garbled title above the value is not taken for the place', () {
+      final lines = page().toList()
+        ..add(at('ارج B o Dto', 200, 312, 100))
+        ..removeWhere((l) => l.text == 'امدرمان/OMDURMA')
+        ..add(at('امدرمان CMDUMA', 200, 336, 160));
+      final fields = parser.parse(lines, mrz: holder.mrz).fields;
+      expect(fields['placeOfBirthArabic'], 'امدرمان');
+      expect(fields['placeOfBirth'], 'CMDUMA');
+    });
+
     test('reads every printed field the page carries', () {
       final fields = parser.parse(page(), mrz: holder.mrz).fields;
       expect(fields['arabicName'], 'عبداللى ناصر عبداللى عمراني');
@@ -317,4 +327,123 @@ void main() {
       expect(fields['placeOfBirth'], 'OMDURMAN');
     },
   );
+
+  group('an Arabic name whose label was not read', () {
+    // Read on a device: `الاسم الكامل` came out as `السم ا`, so the name was
+    // never looked up, though the Arabic name was read beside the Latin one.
+    List<PassportLine> page({bool arabicName = true}) => [
+      at('جمهورية السودان', 330, 0),
+      at('THE REPUBLIC OF THE SUDAN', 160, 0),
+      at('السم ا', 500, 60),
+      at('ABDALLAH NASIR OMARI', 160, 60, 150),
+      if (arabicName) at('عبداللى ناصر عبدالله عمراني', 330, 60, 150),
+      at('Date of Birth', 0, 180),
+      at('01-01-1990', 160, 180),
+      ...sudan.lines,
+    ];
+
+    test('is the Arabic line beside the Latin name of the MRZ', () {
+      final fields = parser.parse(page(), mrz: sudan.mrz).fields;
+      expect(fields['arabicName'], 'عبداللى ناصر عبدالله عمراني');
+    });
+
+    test('the title row is not taken for the name', () {
+      final fields = parser
+          .parse(page(arabicName: false), mrz: sudan.mrz)
+          .fields;
+      expect(fields['arabicName'], isNull);
+    });
+  });
+
+  group('a birth date the MRZ and its label both lost', () {
+    // Read on a device: the MRZ birth date came out as `900011` (a digit lost,
+    // so its check failed) and the `Date of Birth` label was garbled, but all
+    // three printed dates were read.
+    final broken = MrzParser(clock: () => DateTime(2026, 12, 8)).parseLines([
+      'PCSDNNASIR<ABDALLAH<OMARI<<ABDALLAH<<<<<<<<<',
+      'PP246813678SDN900011M3103256<<<<<<<<<<<<<<<2',
+    ], MrzFormat.td3)!;
+
+    List<PassportLine> page(List<String> dates) => [
+      for (var i = 0; i < dates.length; i++) at(dates[i], 160, 100.0 + i * 40),
+    ];
+
+    test('is the earliest printed date, a year or more before the issue', () {
+      final fields = parser
+          .parse(page(['01-01-1990', '26-03-2021', '25-03-2031']), mrz: broken)
+          .fields;
+      expect(fields['dateOfBirth'], '1990/01/01');
+      expect(fields['issueDate'], '2021/03/26');
+    });
+
+    test('is left empty when two dates could be it', () {
+      final fields = parser
+          .parse(
+            page(['01-01-1990', '12-08-1993', '26-03-2021', '25-03-2031']),
+            mrz: broken,
+          )
+          .fields;
+      expect(fields['dateOfBirth'], isNull);
+    });
+  });
+
+  group('a national number whose label was not read', () {
+    // Read on a device: the label `الرقم الوطني` was not recognised, so the
+    // number was never looked up. The page here has no label line at all.
+    List<PassportLine> page(List<String> numbers) => [
+      at('Passport No', 0, 20),
+      at('P24681367', 160, 20),
+      for (var i = 0; i < numbers.length; i++) at(numbers[i], 160, 60.0 + i),
+      at('Date of Birth', 0, 180),
+      at('01-01-1990', 160, 180),
+      ...sudan.lines,
+    ];
+
+    test('is found on a line of its own', () {
+      final fields = parser
+          .parse(page(['119-0101-1990']), mrz: sudan.mrz)
+          .fields;
+      expect(fields['nationalNumber'], '11901011990');
+    });
+
+    test('a date is not taken for it', () {
+      final fields = parser.parse(page([]), mrz: sudan.mrz).fields;
+      expect(fields['nationalNumber'], isNull);
+    });
+
+    test('two different numbers cannot be told apart: none is returned', () {
+      final fields = parser
+          .parse(page(['119-0101-1990', '555-1234-0000']), mrz: sudan.mrz)
+          .fields;
+      expect(fields['nationalNumber'], isNull);
+    });
+
+    test('a date that lost its separator is not a second candidate', () {
+      final fields = parser
+          .parse(page(['119-0101-1990', '2603-2021']), mrz: sudan.mrz)
+          .fields;
+      expect(fields['nationalNumber'], '11901011990');
+    });
+  });
+
+  group('issue date with a lost separator', () {
+    List<PassportLine> page(String issue) => [
+      at('Date of Birth', 0, 180),
+      at('01-01-1990', 160, 180),
+      at(issue, 160, 220),
+      ...sudan.lines,
+    ];
+
+    for (final printed in ['2603-2021', '26-032021']) {
+      test('$printed is read as 26-03-2021', () {
+        final fields = parser.parse(page(printed), mrz: sudan.mrz).fields;
+        expect(fields['issueDate'], '2021/03/26');
+      });
+    }
+
+    test('an impossible month is not repaired', () {
+      final fields = parser.parse(page('2619-2021'), mrz: sudan.mrz).fields;
+      expect(fields['issueDate'], isNull);
+    });
+  });
 }

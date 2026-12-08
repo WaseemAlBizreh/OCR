@@ -1,4 +1,5 @@
 import 'package:idlens/src/data/front/parser_utils.dart';
+import 'package:idlens/src/data/ocr/paddle/passport/passport_field_cleaner.dart';
 import 'package:idlens/src/data/ocr/paddle/passport/country_names.dart';
 import 'package:idlens/src/data/ocr/paddle/passport/mlkit_latin_reader.dart';
 import 'package:idlens/src/data/ocr/paddle/passport/paddle_passport_mrz_reader.dart';
@@ -142,9 +143,14 @@ class PaddlePassportScanService {
       'nationalNumber': mrzNational ?? printedNational,
       'personalNumber': personalNumber,
       'arabicName': page['arabicName'],
-      'englishName': mrz?.fullName ?? page['englishName'],
-      'surname': mrz?.surname,
-      'givenNames': mrz?.givenNames,
+      'englishName':
+          PassportFieldCleaner.name(mrz?.fullName, page['englishName']) ??
+          page['englishName'],
+      'surname': PassportFieldCleaner.name(mrz?.surname, page['englishName']),
+      'givenNames': PassportFieldCleaner.name(
+        mrz?.givenNames,
+        page['englishName'],
+      ),
       'dateOfBirth': _crossChecked(
         warnings,
         doubtful,
@@ -191,7 +197,9 @@ class PaddlePassportScanService {
       }
       return mrzValue;
     }
-    return printedIso ?? printed ?? mrzValue;
+    // An MRZ date that failed its check digit may be garbage from a shifted
+    // line (`209231`): it is returned only when it is a real date.
+    return printedIso ?? PassportFieldCleaner.validIso(mrzValue) ?? printed;
   }
 
   static final _ymd = RegExp(r'^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$');

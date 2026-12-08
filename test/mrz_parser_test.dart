@@ -237,4 +237,36 @@ void main() {
       expect(mrz.isVerified, isFalse);
     });
   });
+
+  group('a passport line that lost its first character', () {
+    // Read on a device: the P of the document number was dropped, so line 2
+    // was 43 characters and padding it shifted every field by one.
+    const name = 'PCSDNNASIR<ABDALLAH<OMARI<<ABDALLAH<<<<<<<<<';
+    const short = '246813678SDN9001011M3103256<<<<<<<<<<<<<<<2';
+
+    test('is restored when the check digits then pass', () {
+      final mrz = parser.parseText('$name\n$short')!;
+      expect(mrz.isVerified, isTrue);
+      expect(mrz.documentNumber, 'P24681367');
+      expect(mrz.dateOfBirth, '1990-01-01');
+      expect(mrz.expiryDate, '2031-03-25');
+      expect(mrz.sex, 'M');
+      expect(mrz.nationality, 'SDN');
+    });
+
+    test('is left alone when no first character makes the checks pass', () {
+      final mrz = parser.parseText(
+        '$name\n246813678SDN9001011M3103257<<<<<<<<<<<<<<<2',
+      );
+      expect(mrz?.isVerified ?? false, isFalse);
+    });
+
+    test('a whole line is never changed', () {
+      final mrz = parser.parseText(
+        '$name\nP246813678SDN9001011M3103256<<<<<<<<<<<<<<<2',
+      )!;
+      expect(mrz.isVerified, isTrue);
+      expect(mrz.documentNumber, 'P24681367');
+    });
+  });
 }

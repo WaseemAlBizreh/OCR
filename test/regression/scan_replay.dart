@@ -306,6 +306,7 @@ ScanReplay replay(
           issue: issue,
           readable: readable,
           fieldsToCheck: storedFieldsToCheck,
+          mrzVerified: (mrz?.isVerified ?? false) && frontProblem == null,
         ),
         decidedBy: _decidedBy(
           page,

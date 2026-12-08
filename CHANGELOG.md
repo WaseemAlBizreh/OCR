@@ -1,3 +1,41 @@
+## 0.4.5
+
+A passport or ID back whose MRZ was read correctly now returns its data even
+when the photo cuts off or is too far from part of the page, and a passport
+MRZ line that lost its first character is restored. No API changes.
+
+- **A passport's second line that lost its first character is restored.** OCR
+  dropped the `P` of a document number, leaving 43 characters; padding them
+  shifted the birth date, sex, nationality and expiry by one, so four check
+  digits failed, wrong values were returned and a good photo was reported as
+  `imageNotClear`. The parser now also tries each possible first character
+  and keeps one only when more check digits pass, so a good read is never
+  changed.
+- **A passport's national number is found without its label.** When the label
+  (`الرقم الوطني`) is misread, a line made only of digits and hyphens that is
+  not a date (`119-0101-1990`) is used. It is skipped when it equals the
+  passport number, and when two different numbers qualify none is returned.
+- **A passport date is always a real date.** An MRZ date that failed its
+  check digit could come out as garbage from a shifted line (`209231`); it is
+  now returned only when it is a real `yyyy-mm-dd` date.
+- **MRZ name filler is removed using the printed name.** OCR reads `<` as `K`
+  or `TC`, so `OMARI<<ABDALLAH` came out as `OMARI KABDALLAH` or
+  `OMARI K ABDALLAH TC`. A word starting with `K` whose rest is a printed word
+  loses the `K`, and a one- or two-letter word that is not printed is
+  dropped. Any other word is kept, and nothing changes without a printed name.
+
+- **`documentNotInFrame` is `needsReview`, not `failed`, when the MRZ is
+  verified** (every check digit passes, no line cut off) and no other page of
+  the scan has a problem. The data is returned and `issue` is still
+  `documentNotInFrame`, so an app can still ask for a retake. Seen on a Sudan
+  passport read perfectly (sharpness 72) whose page touched the top edge:
+  it was `failed` and the app got nothing.
+- This narrows 0.4.0's "always `failed`", which was made because 0.3.0 let a
+  cut card or half a front through. Those cases stay `failed`: an ID front
+  with its own problem, a page without a verified MRZ, a cut MRZ line, and a
+  wrong document, a reader that could not start, a timeout or a crash.
+- The framing limits themselves are unchanged.
+
 ## 0.4.4
 
 A dim or slightly soft passport photo whose MRZ reads correctly is no longer

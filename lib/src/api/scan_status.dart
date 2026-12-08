@@ -8,8 +8,9 @@ enum ScanStatus {
 
   /// Everything identifying was read, but the photo is not clear
   /// (`ScanIssue.imageNotClear`), or at least one field is in
-  /// `fieldsToCheck`. A document that is not fully in the frame is never
-  /// this: it is `failed`.
+  /// `fieldsToCheck`. A document that is not fully in the frame is `failed`,
+  /// unless the MRZ of an MRZ page passed every check digit: the data is then
+  /// returned as `needsReview` with `ScanIssue.documentNotInFrame`.
   needsReview,
 
   /// The document could not be read: it is the wrong document, nothing

@@ -99,8 +99,33 @@ class MrzParser {
     return best;
   }
 
+  /// Characters tried for a lost first character of a passport's second line
+  /// (the document number's first character): `P` first, as Sudan's numbers
+  /// start with it, then any letter or digit.
+  static const _lostFirstChars = 'PABCDEFGHIJKLMNOQRSTUVWXYZ0123456789';
+
   MrzData? parseLines(List<String> lines, MrzFormat format) {
     if (lines.length != format.lineCount) return null;
+    var data = _parseFitted(lines, format);
+    // A second passport line read one character short has usually lost its
+    // first character (OCR drops the document number's first letter). Padding
+    // with a filler would then shift every later field by one, so the line is
+    // also tried with each possible first character, and kept only when more
+    // check digits pass. The check digits decide, so a good read is never
+    // changed.
+    if (format == MrzFormat.td3 &&
+        !data.isValid &&
+        lines[1].length == format.lineLength - 1) {
+      for (final c in _lostFirstChars.split('')) {
+        final alt = _parseFitted([lines[0], '$c${lines[1]}'], format);
+        if (alt.passedChecks > data.passedChecks) data = alt;
+        if (data.isValid) break;
+      }
+    }
+    return isCut(lines, format) ? data.withCut() : data;
+  }
+
+  MrzData _parseFitted(List<String> lines, MrzFormat format) {
     // Only the filler runs of the fixed-field lines may be stretched; the
     // name line is padded on the right.
     final nameLine = format == MrzFormat.td1 ? 2 : 0;
@@ -108,11 +133,10 @@ class MrzParser {
       for (var i = 0; i < lines.length; i++)
         _fit(lines[i], format.lineLength, stretchFiller: i != nameLine),
     ];
-    final data = switch (format) {
+    return switch (format) {
       MrzFormat.td1 => _parseTd1(fitted),
       MrzFormat.td3 => _parseTd3(fitted),
     };
-    return isCut(lines, format) ? data.withCut() : data;
   }
 
   /// Whether the photo cut the MRZ off, judged from the [lines] as read
