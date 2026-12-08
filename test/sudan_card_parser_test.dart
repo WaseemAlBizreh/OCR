@@ -51,7 +51,7 @@ void main() {
     });
 
     test('reads dd/mm/yyyy', () {
-      const text = 'issued 17/05/2022 expires 16/05/2027';
+      const text = 'issued 08/01/2022 expires 07/01/2027';
       expect(issue(text), '2022/01/08');
       expect(expiry(text), '2027/01/07');
     });
@@ -77,8 +77,8 @@ void main() {
     });
 
     test('survives digits split by spaces or dots and a zero read as O', () {
-      expect(phone('العنوان: ت/ ٠٩٢٤ ٢٠١ ٣٧٤'), '0910000014');
-      expect(phone('ت/٠٩٢٤.٢٠١.٣٧٤'), '0910000014');
+      expect(phone('العنوان: ت/ ٠٩١٠ ٠٠٠ ٠١٤'), '0910000014');
+      expect(phone('ت/٠٩١٠.٠٠٠.٠١٤'), '0910000014');
       expect(phone('العنوان: ت/O910000014'), '0910000014');
     });
 

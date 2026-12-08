@@ -1,3 +1,8 @@
+## 0.4.6
+
+Sample data in the package replaced with invented values, and tests are no
+longer published. No code or API changes.
+
 ## 0.4.5
 
 A passport or ID back whose MRZ was read correctly now returns its data even

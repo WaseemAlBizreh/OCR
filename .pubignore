@@ -12,5 +12,5 @@ doc/internal/
 .vscode/
 .DS_Store
 
-# Real scans with personal data: never publish.
-test/fixtures/
+# Tests carry sample documents and real scans, so none of them are published.
+test/
